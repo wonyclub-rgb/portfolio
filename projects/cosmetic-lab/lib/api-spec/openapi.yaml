@@ -1,0 +1,1996 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: AI Cosmetic Lab API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: auth
+    description: Authentication
+  - name: dashboard
+    description: Dashboard metrics and charts
+  - name: customers
+    description: Customer records and skin/lifestyle data
+  - name: analysis
+    description: Skin and lifestyle analysis
+  - name: ingredients
+    description: Functional ingredient database
+  - name: formulas
+    description: AI material combination recommendations
+  - name: products
+    description: Custom product design
+  - name: manufacturing
+    description: Manufacturing process management
+  - name: quality
+    description: Prototype quality verification
+  - name: reports
+    description: Customer reports
+  - name: b2b
+    description: B2B brand / OEM management
+  - name: ads
+    description: Advertising and marketing performance
+  - name: settings
+    description: Application settings
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Log in with username and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthUser"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Aggregate dashboard metrics
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /dashboard/charts:
+    get:
+      operationId: getDashboardCharts
+      tags: [dashboard]
+      summary: Dashboard chart datasets
+      responses:
+        "200":
+          description: Dashboard charts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardCharts"
+
+  /customers:
+    get:
+      operationId: listCustomers
+      tags: [customers]
+      summary: List customers
+      responses:
+        "200":
+          description: Customers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Customer"
+    post:
+      operationId: createCustomer
+      tags: [customers]
+      summary: Create a customer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CustomerInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Customer"
+
+  /customers/{id}:
+    get:
+      operationId: getCustomer
+      tags: [customers]
+      summary: Get a customer
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Customer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Customer"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    patch:
+      operationId: updateCustomer
+      tags: [customers]
+      summary: Update a customer
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CustomerUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Customer"
+    delete:
+      operationId: deleteCustomer
+      tags: [customers]
+      summary: Delete a customer
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "204":
+          description: Deleted
+
+  /customers/{id}/analyze:
+    post:
+      operationId: analyzeCustomer
+      tags: [analysis]
+      summary: Run rule-based (or AI) skin and lifestyle analysis for a customer
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "201":
+          description: Analysis created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SkinAnalysis"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /customers/{id}/analysis:
+    get:
+      operationId: getCustomerAnalysis
+      tags: [analysis]
+      summary: Get the latest analysis for a customer
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Analysis
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SkinAnalysis"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /analyses:
+    get:
+      operationId: listAnalyses
+      tags: [analysis]
+      summary: List all analyses
+      responses:
+        "200":
+          description: Analyses
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SkinAnalysis"
+
+  /customers/{id}/recommend:
+    post:
+      operationId: recommendFormula
+      tags: [formulas]
+      summary: Generate a material combination recommendation from the latest analysis
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "201":
+          description: Formula created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Formula"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /ingredients:
+    get:
+      operationId: listIngredients
+      tags: [ingredients]
+      summary: List ingredients
+      responses:
+        "200":
+          description: Ingredients
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Ingredient"
+    post:
+      operationId: createIngredient
+      tags: [ingredients]
+      summary: Create an ingredient
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IngredientInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ingredient"
+
+  /ingredients/{id}:
+    get:
+      operationId: getIngredient
+      tags: [ingredients]
+      summary: Get an ingredient
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Ingredient
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ingredient"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    patch:
+      operationId: updateIngredient
+      tags: [ingredients]
+      summary: Update an ingredient
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IngredientUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ingredient"
+    delete:
+      operationId: deleteIngredient
+      tags: [ingredients]
+      summary: Delete an ingredient
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "204":
+          description: Deleted
+
+  /formulas:
+    get:
+      operationId: listFormulas
+      tags: [formulas]
+      summary: List formulas
+      responses:
+        "200":
+          description: Formulas
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Formula"
+    post:
+      operationId: createFormula
+      tags: [formulas]
+      summary: Create a formula
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FormulaInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Formula"
+
+  /formulas/{id}:
+    get:
+      operationId: getFormula
+      tags: [formulas]
+      summary: Get a formula
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Formula
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Formula"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    patch:
+      operationId: updateFormula
+      tags: [formulas]
+      summary: Update a formula
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FormulaUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Formula"
+    delete:
+      operationId: deleteFormula
+      tags: [formulas]
+      summary: Delete a formula
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "204":
+          description: Deleted
+
+  /products:
+    get:
+      operationId: listProducts
+      tags: [products]
+      summary: List products
+      responses:
+        "200":
+          description: Products
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Product"
+    post:
+      operationId: createProduct
+      tags: [products]
+      summary: Create a product design
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+
+  /products/{id}:
+    get:
+      operationId: getProduct
+      tags: [products]
+      summary: Get a product
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Product
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    patch:
+      operationId: updateProduct
+      tags: [products]
+      summary: Update a product
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+    delete:
+      operationId: deleteProduct
+      tags: [products]
+      summary: Delete a product
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "204":
+          description: Deleted
+
+  /manufacturing-orders:
+    get:
+      operationId: listManufacturingOrders
+      tags: [manufacturing]
+      summary: List manufacturing orders
+      responses:
+        "200":
+          description: Orders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ManufacturingOrder"
+    post:
+      operationId: createManufacturingOrder
+      tags: [manufacturing]
+      summary: Create a manufacturing order
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ManufacturingOrderInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ManufacturingOrder"
+
+  /manufacturing-orders/{id}:
+    get:
+      operationId: getManufacturingOrder
+      tags: [manufacturing]
+      summary: Get a manufacturing order
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ManufacturingOrder"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    patch:
+      operationId: updateManufacturingOrder
+      tags: [manufacturing]
+      summary: Update a manufacturing order (status, etc.)
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ManufacturingOrderUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ManufacturingOrder"
+    delete:
+      operationId: deleteManufacturingOrder
+      tags: [manufacturing]
+      summary: Delete a manufacturing order
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "204":
+          description: Deleted
+
+  /quality-tests:
+    get:
+      operationId: listQualityTests
+      tags: [quality]
+      summary: List quality tests
+      responses:
+        "200":
+          description: Quality tests
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/QualityTest"
+    post:
+      operationId: createQualityTest
+      tags: [quality]
+      summary: Create a quality test
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QualityTestInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QualityTest"
+
+  /quality-tests/{id}:
+    get:
+      operationId: getQualityTest
+      tags: [quality]
+      summary: Get a quality test
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Quality test
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QualityTest"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    patch:
+      operationId: updateQualityTest
+      tags: [quality]
+      summary: Update a quality test
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QualityTestUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QualityTest"
+    delete:
+      operationId: deleteQualityTest
+      tags: [quality]
+      summary: Delete a quality test
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "204":
+          description: Deleted
+
+  /customers/{id}/report:
+    get:
+      operationId: getCustomerReport
+      tags: [reports]
+      summary: Get a composed customer report
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerReport"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /b2b-clients:
+    get:
+      operationId: listB2bClients
+      tags: [b2b]
+      summary: List B2B clients
+      responses:
+        "200":
+          description: B2B clients
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/B2bClient"
+    post:
+      operationId: createB2bClient
+      tags: [b2b]
+      summary: Create a B2B client
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/B2bClientInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/B2bClient"
+
+  /b2b-clients/{id}:
+    get:
+      operationId: getB2bClient
+      tags: [b2b]
+      summary: Get a B2B client
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: B2B client
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/B2bClient"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    patch:
+      operationId: updateB2bClient
+      tags: [b2b]
+      summary: Update a B2B client
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/B2bClientUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/B2bClient"
+    delete:
+      operationId: deleteB2bClient
+      tags: [b2b]
+      summary: Delete a B2B client
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "204":
+          description: Deleted
+
+  /ad-campaigns:
+    get:
+      operationId: listAdCampaigns
+      tags: [ads]
+      summary: List ad campaigns
+      responses:
+        "200":
+          description: Ad campaigns
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdCampaign"
+    post:
+      operationId: createAdCampaign
+      tags: [ads]
+      summary: Create an ad campaign
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdCampaignInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdCampaign"
+
+  /ad-campaigns/{id}:
+    get:
+      operationId: getAdCampaign
+      tags: [ads]
+      summary: Get an ad campaign
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Ad campaign
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdCampaign"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    patch:
+      operationId: updateAdCampaign
+      tags: [ads]
+      summary: Update an ad campaign
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdCampaignUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdCampaign"
+    delete:
+      operationId: deleteAdCampaign
+      tags: [ads]
+      summary: Delete an ad campaign
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "204":
+          description: Deleted
+
+  /settings:
+    get:
+      operationId: getSettings
+      tags: [settings]
+      summary: Get application settings
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+    put:
+      operationId: updateSettings
+      tags: [settings]
+      summary: Update application settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SettingsUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+
+components:
+  parameters:
+    IdParam:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    LoginInput:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+
+    AuthUser:
+      type: object
+      required: [id, username, role, token]
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        role:
+          type: string
+        token:
+          type: string
+
+    Customer:
+      type: object
+      required:
+        - id
+        - name
+        - createdAt
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        gender:
+          type: ["string", "null"]
+        ageGroup:
+          type: ["string", "null"]
+        skinType:
+          type: ["string", "null"]
+        skinConcerns:
+          type: array
+          items:
+            type: string
+        sensitivity:
+          type: ["string", "null"]
+        sleepHours:
+          type: ["number", "null"]
+        stressLevel:
+          type: ["string", "null"]
+        waterIntake:
+          type: ["string", "null"]
+        outdoorActivity:
+          type: ["string", "null"]
+        makeupFrequency:
+          type: ["string", "null"]
+        environmentFactors:
+          type: array
+          items:
+            type: string
+        preferredProductType:
+          type: ["string", "null"]
+        avoidIngredients:
+          type: ["string", "null"]
+        currentCosmetics:
+          type: ["string", "null"]
+        memo:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    CustomerInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        gender:
+          type: string
+        ageGroup:
+          type: string
+        skinType:
+          type: string
+        skinConcerns:
+          type: array
+          items:
+            type: string
+        sensitivity:
+          type: string
+        sleepHours:
+          type: number
+        stressLevel:
+          type: string
+        waterIntake:
+          type: string
+        outdoorActivity:
+          type: string
+        makeupFrequency:
+          type: string
+        environmentFactors:
+          type: array
+          items:
+            type: string
+        preferredProductType:
+          type: string
+        avoidIngredients:
+          type: string
+        currentCosmetics:
+          type: string
+        memo:
+          type: string
+
+    CustomerUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        gender:
+          type: string
+        ageGroup:
+          type: string
+        skinType:
+          type: string
+        skinConcerns:
+          type: array
+          items:
+            type: string
+        sensitivity:
+          type: string
+        sleepHours:
+          type: number
+        stressLevel:
+          type: string
+        waterIntake:
+          type: string
+        outdoorActivity:
+          type: string
+        makeupFrequency:
+          type: string
+        environmentFactors:
+          type: array
+          items:
+            type: string
+        preferredProductType:
+          type: string
+        avoidIngredients:
+          type: string
+        currentCosmetics:
+          type: string
+        memo:
+          type: string
+
+    SkinAnalysis:
+      type: object
+      required:
+        - id
+        - customerId
+        - createdAt
+      properties:
+        id:
+          type: integer
+        customerId:
+          type: integer
+        customerName:
+          type: ["string", "null"]
+        overallScore:
+          type: integer
+        moistureScore:
+          type: integer
+        soothingScore:
+          type: integer
+        elasticityScore:
+          type: integer
+        barrierScore:
+          type: integer
+        brighteningScore:
+          type: integer
+        troubleScore:
+          type: integer
+        sensitivityWarning:
+          type: boolean
+        lifestyleComment:
+          type: ["string", "null"]
+        recommendedProductType:
+          type: ["string", "null"]
+        engine:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    Ingredient:
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        efficacy:
+          type: array
+          items:
+            type: string
+        suitableSkinType:
+          type: array
+          items:
+            type: string
+        cautionSkinType:
+          type: array
+          items:
+            type: string
+        recommendedRatio:
+          type: ["string", "null"]
+        compatibleIngredients:
+          type: array
+          items:
+            type: string
+        cautionIngredients:
+          type: array
+          items:
+            type: string
+        productTypes:
+          type: array
+          items:
+            type: string
+        unitCost:
+          type: ["number", "null"]
+        stockQuantity:
+          type: ["integer", "null"]
+
+    IngredientInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        efficacy:
+          type: array
+          items:
+            type: string
+        suitableSkinType:
+          type: array
+          items:
+            type: string
+        cautionSkinType:
+          type: array
+          items:
+            type: string
+        recommendedRatio:
+          type: string
+        compatibleIngredients:
+          type: array
+          items:
+            type: string
+        cautionIngredients:
+          type: array
+          items:
+            type: string
+        productTypes:
+          type: array
+          items:
+            type: string
+        unitCost:
+          type: number
+        stockQuantity:
+          type: integer
+
+    IngredientUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        efficacy:
+          type: array
+          items:
+            type: string
+        suitableSkinType:
+          type: array
+          items:
+            type: string
+        cautionSkinType:
+          type: array
+          items:
+            type: string
+        recommendedRatio:
+          type: string
+        compatibleIngredients:
+          type: array
+          items:
+            type: string
+        cautionIngredients:
+          type: array
+          items:
+            type: string
+        productTypes:
+          type: array
+          items:
+            type: string
+        unitCost:
+          type: number
+        stockQuantity:
+          type: integer
+
+    Formula:
+      type: object
+      required:
+        - id
+        - formulaName
+        - createdAt
+      properties:
+        id:
+          type: integer
+        customerId:
+          type: ["integer", "null"]
+        customerName:
+          type: ["string", "null"]
+        formulaName:
+          type: string
+        productType:
+          type: ["string", "null"]
+        mainIngredients:
+          type: array
+          items:
+            type: string
+        subIngredients:
+          type: array
+          items:
+            type: string
+        reason:
+          type: ["string", "null"]
+        suitabilityScore:
+          type: integer
+        stabilityScore:
+          type: integer
+        difficulty:
+          type: ["string", "null"]
+        estimatedCost:
+          type: ["number", "null"]
+        estimatedPrice:
+          type: ["number", "null"]
+        confidence:
+          type: integer
+        cautionNote:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    FormulaInput:
+      type: object
+      required: [formulaName]
+      properties:
+        customerId:
+          type: integer
+        formulaName:
+          type: string
+        productType:
+          type: string
+        mainIngredients:
+          type: array
+          items:
+            type: string
+        subIngredients:
+          type: array
+          items:
+            type: string
+        reason:
+          type: string
+        suitabilityScore:
+          type: integer
+        stabilityScore:
+          type: integer
+        difficulty:
+          type: string
+        estimatedCost:
+          type: number
+        estimatedPrice:
+          type: number
+        confidence:
+          type: integer
+        cautionNote:
+          type: string
+
+    FormulaUpdate:
+      type: object
+      properties:
+        formulaName:
+          type: string
+        productType:
+          type: string
+        mainIngredients:
+          type: array
+          items:
+            type: string
+        subIngredients:
+          type: array
+          items:
+            type: string
+        reason:
+          type: string
+        suitabilityScore:
+          type: integer
+        stabilityScore:
+          type: integer
+        difficulty:
+          type: string
+        estimatedCost:
+          type: number
+        estimatedPrice:
+          type: number
+        confidence:
+          type: integer
+        cautionNote:
+          type: string
+
+    Product:
+      type: object
+      required:
+        - id
+        - productName
+        - createdAt
+      properties:
+        id:
+          type: integer
+        formulaId:
+          type: ["integer", "null"]
+        customerId:
+          type: ["integer", "null"]
+        customerName:
+          type: ["string", "null"]
+        productName:
+          type: string
+        concept:
+          type: ["string", "null"]
+        productType:
+          type: ["string", "null"]
+        skinConcern:
+          type: ["string", "null"]
+        keyFunction:
+          type: ["string", "null"]
+        mainIngredients:
+          type: array
+          items:
+            type: string
+        subIngredients:
+          type: array
+          items:
+            type: string
+        texture:
+          type: ["string", "null"]
+        usability:
+          type: ["string", "null"]
+        scent:
+          type: ["string", "null"]
+        usageGuide:
+          type: ["string", "null"]
+        expectedCost:
+          type: ["number", "null"]
+        expectedPrice:
+          type: ["number", "null"]
+        productionQuantity:
+          type: ["integer", "null"]
+        status:
+          type: ["string", "null"]
+        memo:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    ProductInput:
+      type: object
+      required: [productName]
+      properties:
+        formulaId:
+          type: integer
+        customerId:
+          type: integer
+        productName:
+          type: string
+        concept:
+          type: string
+        productType:
+          type: string
+        skinConcern:
+          type: string
+        keyFunction:
+          type: string
+        mainIngredients:
+          type: array
+          items:
+            type: string
+        subIngredients:
+          type: array
+          items:
+            type: string
+        texture:
+          type: string
+        usability:
+          type: string
+        scent:
+          type: string
+        usageGuide:
+          type: string
+        expectedCost:
+          type: number
+        expectedPrice:
+          type: number
+        productionQuantity:
+          type: integer
+        status:
+          type: string
+        memo:
+          type: string
+
+    ProductUpdate:
+      type: object
+      properties:
+        productName:
+          type: string
+        concept:
+          type: string
+        productType:
+          type: string
+        skinConcern:
+          type: string
+        keyFunction:
+          type: string
+        mainIngredients:
+          type: array
+          items:
+            type: string
+        subIngredients:
+          type: array
+          items:
+            type: string
+        texture:
+          type: string
+        usability:
+          type: string
+        scent:
+          type: string
+        usageGuide:
+          type: string
+        expectedCost:
+          type: number
+        expectedPrice:
+          type: number
+        productionQuantity:
+          type: integer
+        status:
+          type: string
+        memo:
+          type: string
+
+    ManufacturingOrder:
+      type: object
+      required:
+        - id
+        - orderNumber
+        - createdAt
+      properties:
+        id:
+          type: integer
+        orderNumber:
+          type: string
+        customerId:
+          type: ["integer", "null"]
+        customerName:
+          type: ["string", "null"]
+        productId:
+          type: ["integer", "null"]
+        productName:
+          type: ["string", "null"]
+        productType:
+          type: ["string", "null"]
+        batchSize:
+          type: ["string", "null"]
+        productionQuantity:
+          type: ["integer", "null"]
+        ingredientUsage:
+          type: array
+          items:
+            $ref: "#/components/schemas/IngredientUsage"
+        processSteps:
+          type: array
+          items:
+            type: string
+        worker:
+          type: ["string", "null"]
+        scheduledDate:
+          type: ["string", "null"]
+        status:
+          type: ["string", "null"]
+        memo:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    IngredientUsage:
+      type: object
+      required: [name, amount]
+      properties:
+        name:
+          type: string
+        amount:
+          type: string
+
+    ManufacturingOrderInput:
+      type: object
+      properties:
+        customerId:
+          type: integer
+        productId:
+          type: integer
+        productName:
+          type: string
+        productType:
+          type: string
+        batchSize:
+          type: string
+        productionQuantity:
+          type: integer
+        ingredientUsage:
+          type: array
+          items:
+            $ref: "#/components/schemas/IngredientUsage"
+        processSteps:
+          type: array
+          items:
+            type: string
+        worker:
+          type: string
+        scheduledDate:
+          type: string
+        status:
+          type: string
+        memo:
+          type: string
+
+    ManufacturingOrderUpdate:
+      type: object
+      properties:
+        productName:
+          type: string
+        productType:
+          type: string
+        batchSize:
+          type: string
+        productionQuantity:
+          type: integer
+        worker:
+          type: string
+        scheduledDate:
+          type: string
+        status:
+          type: string
+        memo:
+          type: string
+
+    QualityTest:
+      type: object
+      required:
+        - id
+        - prototypeName
+      properties:
+        id:
+          type: integer
+        manufacturingOrderId:
+          type: ["integer", "null"]
+        orderNumber:
+          type: ["string", "null"]
+        prototypeName:
+          type: string
+        productType:
+          type: ["string", "null"]
+        manufacturedDate:
+          type: ["string", "null"]
+        ph:
+          type: ["number", "null"]
+        viscosity:
+          type: ["string", "null"]
+        color:
+          type: ["string", "null"]
+        scent:
+          type: ["string", "null"]
+        textureFeedback:
+          type: ["string", "null"]
+        stabilityStatus:
+          type: ["string", "null"]
+        irritationWarning:
+          type: boolean
+        customerFeedback:
+          type: ["string", "null"]
+        improvementNote:
+          type: ["string", "null"]
+        finalResult:
+          type: ["string", "null"]
+
+    QualityTestInput:
+      type: object
+      required: [prototypeName]
+      properties:
+        manufacturingOrderId:
+          type: integer
+        prototypeName:
+          type: string
+        productType:
+          type: string
+        manufacturedDate:
+          type: string
+        ph:
+          type: number
+        viscosity:
+          type: string
+        color:
+          type: string
+        scent:
+          type: string
+        textureFeedback:
+          type: string
+        stabilityStatus:
+          type: string
+        irritationWarning:
+          type: boolean
+        customerFeedback:
+          type: string
+        improvementNote:
+          type: string
+        finalResult:
+          type: string
+
+    QualityTestUpdate:
+      type: object
+      properties:
+        prototypeName:
+          type: string
+        productType:
+          type: string
+        manufacturedDate:
+          type: string
+        ph:
+          type: number
+        viscosity:
+          type: string
+        color:
+          type: string
+        scent:
+          type: string
+        textureFeedback:
+          type: string
+        stabilityStatus:
+          type: string
+        irritationWarning:
+          type: boolean
+        customerFeedback:
+          type: string
+        improvementNote:
+          type: string
+        finalResult:
+          type: string
+
+    CustomerReport:
+      type: object
+      required:
+        - customer
+      properties:
+        customer:
+          $ref: "#/components/schemas/Customer"
+        analysis:
+          oneOf:
+            - $ref: "#/components/schemas/SkinAnalysis"
+            - type: "null"
+        formulas:
+          type: array
+          items:
+            $ref: "#/components/schemas/Formula"
+        products:
+          type: array
+          items:
+            $ref: "#/components/schemas/Product"
+        manufacturingOrders:
+          type: array
+          items:
+            $ref: "#/components/schemas/ManufacturingOrder"
+        lifestyleTips:
+          type: array
+          items:
+            type: string
+
+    B2bClient:
+      type: object
+      required:
+        - id
+        - companyName
+      properties:
+        id:
+          type: integer
+        companyName:
+          type: string
+        managerName:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        email:
+          type: ["string", "null"]
+        brandConcept:
+          type: ["string", "null"]
+        targetCustomer:
+          type: ["string", "null"]
+        desiredProductType:
+          type: ["string", "null"]
+        desiredFunction:
+          type: ["string", "null"]
+        expectedQuantity:
+          type: ["integer", "null"]
+        consultationStatus:
+          type: ["string", "null"]
+        proposedFormula:
+          type: ["string", "null"]
+        estimatedQuote:
+          type: ["number", "null"]
+        memo:
+          type: ["string", "null"]
+        createdAt:
+          type: ["string", "null"]
+
+    B2bClientInput:
+      type: object
+      required: [companyName]
+      properties:
+        companyName:
+          type: string
+        managerName:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        brandConcept:
+          type: string
+        targetCustomer:
+          type: string
+        desiredProductType:
+          type: string
+        desiredFunction:
+          type: string
+        expectedQuantity:
+          type: integer
+        consultationStatus:
+          type: string
+        proposedFormula:
+          type: string
+        estimatedQuote:
+          type: number
+        memo:
+          type: string
+
+    B2bClientUpdate:
+      type: object
+      properties:
+        companyName:
+          type: string
+        managerName:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        brandConcept:
+          type: string
+        targetCustomer:
+          type: string
+        desiredProductType:
+          type: string
+        desiredFunction:
+          type: string
+        expectedQuantity:
+          type: integer
+        consultationStatus:
+          type: string
+        proposedFormula:
+          type: string
+        estimatedQuote:
+          type: number
+        memo:
+          type: string
+
+    AdCampaign:
+      type: object
+      required:
+        - id
+        - campaignName
+      properties:
+        id:
+          type: integer
+        advertiser:
+          type: ["string", "null"]
+        campaignName:
+          type: string
+        targetSkinConcern:
+          type: ["string", "null"]
+        impressions:
+          type: ["integer", "null"]
+        clicks:
+          type: ["integer", "null"]
+        conversions:
+          type: ["integer", "null"]
+        cpc:
+          type: ["number", "null"]
+        cpm:
+          type: ["number", "null"]
+        revenue:
+          type: ["number", "null"]
+        status:
+          type: ["string", "null"]
+
+    AdCampaignInput:
+      type: object
+      required: [campaignName]
+      properties:
+        advertiser:
+          type: string
+        campaignName:
+          type: string
+        targetSkinConcern:
+          type: string
+        impressions:
+          type: integer
+        clicks:
+          type: integer
+        conversions:
+          type: integer
+        cpc:
+          type: number
+        cpm:
+          type: number
+        revenue:
+          type: number
+        status:
+          type: string
+
+    AdCampaignUpdate:
+      type: object
+      properties:
+        advertiser:
+          type: string
+        campaignName:
+          type: string
+        targetSkinConcern:
+          type: string
+        impressions:
+          type: integer
+        clicks:
+          type: integer
+        conversions:
+          type: integer
+        cpc:
+          type: number
+        cpm:
+          type: number
+        revenue:
+          type: number
+        status:
+          type: string
+
+    Settings:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: integer
+        companyName:
+          type: ["string", "null"]
+        logoText:
+          type: ["string", "null"]
+        aiApiKeyConfigured:
+          type: boolean
+        defaultProductType:
+          type: ["string", "null"]
+        scoreThreshold:
+          type: ["integer", "null"]
+        weightSleep:
+          type: ["integer", "null"]
+        weightStress:
+          type: ["integer", "null"]
+        weightWater:
+          type: ["integer", "null"]
+        weightEnvironment:
+          type: ["integer", "null"]
+        manufacturingSteps:
+          type: array
+          items:
+            type: string
+        qualityCheckItems:
+          type: array
+          items:
+            type: string
+
+    SettingsUpdate:
+      type: object
+      properties:
+        companyName:
+          type: string
+        logoText:
+          type: string
+        defaultProductType:
+          type: string
+        scoreThreshold:
+          type: integer
+        weightSleep:
+          type: integer
+        weightStress:
+          type: integer
+        weightWater:
+          type: integer
+        weightEnvironment:
+          type: integer
+        manufacturingSteps:
+          type: array
+          items:
+            type: string
+        qualityCheckItems:
+          type: array
+          items:
+            type: string
+
+    DashboardSummary:
+      type: object
+      required:
+        - totalCustomers
+      properties:
+        totalCustomers:
+          type: integer
+        todayAnalyses:
+          type: integer
+        totalFormulas:
+          type: integer
+        ampouleCount:
+          type: integer
+        creamCount:
+          type: integer
+        serumCount:
+          type: integer
+        manufacturingOrderCount:
+          type: integer
+        qualityPendingCount:
+          type: integer
+        b2bRequestCount:
+          type: integer
+        expectedRevenue:
+          type: number
+        repurchaseIntentCount:
+          type: integer
+
+    DashboardCharts:
+      type: object
+      properties:
+        skinConcernDistribution:
+          type: array
+          items:
+            $ref: "#/components/schemas/NameValue"
+        productTypeRatio:
+          type: array
+          items:
+            $ref: "#/components/schemas/NameValue"
+        monthlyAnalyses:
+          type: array
+          items:
+            $ref: "#/components/schemas/NameValue"
+        ingredientFrequency:
+          type: array
+          items:
+            $ref: "#/components/schemas/NameValue"
+        satisfactionTrend:
+          type: array
+          items:
+            $ref: "#/components/schemas/NameValue"
+        revenueRatio:
+          type: array
+          items:
+            $ref: "#/components/schemas/NameValue"
+
+    NameValue:
+      type: object
+      required: [name, value]
+      properties:
+        name:
+          type: string
+        value:
+          type: number

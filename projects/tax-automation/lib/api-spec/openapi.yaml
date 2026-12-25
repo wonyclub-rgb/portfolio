@@ -1,0 +1,1831 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: TaxAuto AI - 세무 AI 업무자동화 플랫폼 API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: auth
+    description: Authentication
+  - name: customers
+    description: Customer (고객사) management
+  - name: transactions
+    description: Card transaction (카드사용내역) management
+  - name: journal
+    description: Auto journal entries (자동분개)
+  - name: dashboard
+    description: Dashboard aggregates
+  - name: reports
+    description: Monthly tax reports
+  - name: history
+    description: Automation processing history
+  - name: settings
+    description: Settings and journal rules
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthUser"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+  /auth/me:
+    get:
+      operationId: getCurrentUser
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthUser"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /customers:
+    get:
+      operationId: listCustomers
+      tags: [customers]
+      summary: List customers
+      responses:
+        "200":
+          description: Customers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Customer"
+    post:
+      operationId: createCustomer
+      tags: [customers]
+      summary: Create a customer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CustomerInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Customer"
+  /customers/{id}:
+    get:
+      operationId: getCustomer
+      tags: [customers]
+      summary: Get a customer
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Customer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Customer"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    put:
+      operationId: updateCustomer
+      tags: [customers]
+      summary: Update a customer
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CustomerInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Customer"
+    delete:
+      operationId: deleteCustomer
+      tags: [customers]
+      summary: Delete a customer
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+
+  /transactions:
+    get:
+      operationId: listTransactions
+      tags: [transactions]
+      summary: List transactions
+      parameters:
+        - name: customerId
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: month
+          in: query
+          required: false
+          description: Filter by month (YYYY-MM)
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Transactions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Transaction"
+  /transactions/upload:
+    post:
+      operationId: uploadTransactions
+      tags: [transactions]
+      summary: Upload card transactions (parsed CSV rows)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TransactionUploadInput"
+      responses:
+        "201":
+          description: Uploaded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadResult"
+
+  /journal:
+    get:
+      operationId: listJournalEntries
+      tags: [journal]
+      summary: List journal entries
+      parameters:
+        - name: customerId
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: month
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Journal entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/JournalEntry"
+  /journal/analyze:
+    post:
+      operationId: analyzeTransactions
+      tags: [journal]
+      summary: Run AI auto-journal analysis on a customer's unprocessed transactions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyzeInput"
+      responses:
+        "200":
+          description: Analysis result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyzeResult"
+  /journal/{id}:
+    put:
+      operationId: updateJournalEntry
+      tags: [journal]
+      summary: Update a journal entry (edit account / description)
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JournalEntryUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JournalEntry"
+  /journal/{id}/confirm:
+    post:
+      operationId: confirmJournalEntry
+      tags: [journal]
+      summary: Confirm a journal entry
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Confirmed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JournalEntry"
+
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Dashboard KPI summary
+      responses:
+        "200":
+          description: Summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+  /dashboard/monthly-cost:
+    get:
+      operationId: getMonthlyCost
+      tags: [dashboard]
+      summary: Monthly cost trend
+      responses:
+        "200":
+          description: Monthly cost points
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MonthlyCostPoint"
+  /dashboard/account-breakdown:
+    get:
+      operationId: getAccountBreakdown
+      tags: [dashboard]
+      summary: Account (계정과목) spending breakdown
+      responses:
+        "200":
+          description: Account breakdown
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AccountBreakdownPoint"
+
+  /reports/monthly:
+    get:
+      operationId: getMonthlyReport
+      tags: [reports]
+      summary: Monthly tax report
+      parameters:
+        - name: customerId
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: month
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Monthly report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MonthlyReport"
+
+  /history:
+    get:
+      operationId: listHistory
+      tags: [history]
+      summary: Automation processing history
+      responses:
+        "200":
+          description: History entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HistoryEntry"
+
+  /rules:
+    get:
+      operationId: listRules
+      tags: [settings]
+      summary: List journal rules
+      responses:
+        "200":
+          description: Rules
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Rule"
+    post:
+      operationId: createRule
+      tags: [settings]
+      summary: Create a journal rule
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RuleInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Rule"
+  /rules/{id}:
+    delete:
+      operationId: deleteRule
+      tags: [settings]
+      summary: Delete a journal rule
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+
+  /settings:
+    get:
+      operationId: getSettings
+      tags: [settings]
+      summary: Get app settings
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+    put:
+      operationId: updateSettings
+      tags: [settings]
+      summary: Update app settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SettingsUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+
+  /nrank/keywords:
+    get:
+      operationId: listNrankKeywords
+      tags: [nrank-keywords]
+      summary: List tracking keywords
+      responses:
+        "200":
+          description: Keywords
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NrankKeyword"
+    post:
+      operationId: createNrankKeyword
+      tags: [nrank-keywords]
+      summary: Create a tracking keyword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NrankKeywordInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NrankKeyword"
+  /nrank/keywords/{id}:
+    put:
+      operationId: updateNrankKeyword
+      tags: [nrank-keywords]
+      summary: Update a tracking keyword
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NrankKeywordInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NrankKeyword"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    delete:
+      operationId: deleteNrankKeyword
+      tags: [nrank-keywords]
+      summary: Delete a tracking keyword
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+
+  /nrank/products:
+    get:
+      operationId: listNrankProducts
+      tags: [nrank-products]
+      summary: List tracked products
+      parameters:
+        - name: keywordId
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Products
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NrankProduct"
+    post:
+      operationId: createNrankProduct
+      tags: [nrank-products]
+      summary: Register a product to track
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NrankProductInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NrankProduct"
+  /nrank/products/{id}:
+    get:
+      operationId: getNrankProduct
+      tags: [nrank-products]
+      summary: Get a product
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Product
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NrankProduct"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    put:
+      operationId: updateNrankProduct
+      tags: [nrank-products]
+      summary: Update a product
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NrankProductInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NrankProduct"
+    delete:
+      operationId: deleteNrankProduct
+      tags: [nrank-products]
+      summary: Delete a product
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+  /nrank/products/{id}/detail:
+    get:
+      operationId: getNrankProductDetail
+      tags: [nrank-products]
+      summary: Product analytics detail (rank/review/purchase/price history)
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Product detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NrankProductDetail"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /nrank/rank-records:
+    get:
+      operationId: listNrankRankRecords
+      tags: [nrank-tracking]
+      summary: List rank tracking records
+      parameters:
+        - name: productId
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: keywordId
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: date
+          in: query
+          required: false
+          description: Filter by tracking date (YYYY-MM-DD)
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Rank records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NrankRankRecord"
+  /nrank/rank-records/upload:
+    post:
+      operationId: uploadNrankRankRecords
+      tags: [nrank-tracking]
+      summary: Upload rank records (parsed CSV rows)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NrankRankUploadInput"
+      responses:
+        "201":
+          description: Uploaded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NrankUploadResult"
+  /nrank/track:
+    post:
+      operationId: runNrankTracking
+      tags: [nrank-tracking]
+      summary: Run a rank collection cycle (simulated; pluggable real collector)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NrankTrackInput"
+      responses:
+        "200":
+          description: Tracking result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NrankTrackResult"
+
+  /nrank/dashboard/summary:
+    get:
+      operationId: getNrankDashboard
+      tags: [nrank-dashboard]
+      summary: Dashboard KPI summary
+      responses:
+        "200":
+          description: Summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NrankDashboard"
+  /nrank/dashboard/avg-rank-trend:
+    get:
+      operationId: getNrankAvgRankTrend
+      tags: [nrank-dashboard]
+      summary: Average rank trend over time
+      responses:
+        "200":
+          description: Points
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NrankAvgRankPoint"
+  /nrank/dashboard/keyword-top10:
+    get:
+      operationId: getNrankKeywordTop10
+      tags: [nrank-dashboard]
+      summary: Number of products in TOP 10 per keyword
+      responses:
+        "200":
+          description: Points
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NrankKeywordTop10Point"
+  /nrank/dashboard/review-trend:
+    get:
+      operationId: getNrankReviewTrend
+      tags: [nrank-dashboard]
+      summary: Total review count trend over time
+      responses:
+        "200":
+          description: Points
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NrankMetricPoint"
+  /nrank/dashboard/purchase-trend:
+    get:
+      operationId: getNrankPurchaseTrend
+      tags: [nrank-dashboard]
+      summary: Total purchase count trend over time
+      responses:
+        "200":
+          description: Points
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NrankMetricPoint"
+  /nrank/dashboard/rank-change-ratio:
+    get:
+      operationId: getNrankRankChangeRatio
+      tags: [nrank-dashboard]
+      summary: Rank change distribution (up/down/maintain) for latest cycle
+      responses:
+        "200":
+          description: Points
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NrankRatioPoint"
+
+  /nrank/report:
+    get:
+      operationId: getNrankReport
+      tags: [nrank-report]
+      summary: Period ranking report with auto marketing summary
+      parameters:
+        - name: keywordId
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: days
+          in: query
+          required: false
+          description: Period length in days (default 30)
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NrankReport"
+
+  /nrank/automation-logs:
+    get:
+      operationId: listNrankAutomationLogs
+      tags: [nrank-automation]
+      summary: Automation execution history
+      responses:
+        "200":
+          description: Logs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NrankAutomationLog"
+
+  /nrank/settings:
+    get:
+      operationId: getNrankSettings
+      tags: [nrank-automation]
+      summary: Get N-Rank settings
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NrankSettings"
+    put:
+      operationId: updateNrankSettings
+      tags: [nrank-automation]
+      summary: Update N-Rank settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NrankSettingsUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NrankSettings"
+  /nrank/reset:
+    post:
+      operationId: resetNrankData
+      tags: [nrank-automation]
+      summary: Reset all N-Rank data and re-seed samples
+      responses:
+        "200":
+          description: Reset done
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+
+components:
+  parameters:
+    IdParam:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+    OkResponse:
+      type: object
+      properties:
+        ok:
+          type: boolean
+      required:
+        - ok
+
+    LoginInput:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+    AuthUser:
+      type: object
+      required: [username, name, role]
+      properties:
+        username:
+          type: string
+        name:
+          type: string
+        role:
+          type: string
+
+    Customer:
+      type: object
+      required:
+        - id
+        - name
+        - businessNumber
+        - ceo
+        - industry
+        - manager
+        - contact
+        - memo
+        - createdAt
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        businessNumber:
+          type: string
+        ceo:
+          type: string
+        industry:
+          type: string
+        manager:
+          type: string
+        contact:
+          type: string
+        memo:
+          type: string
+        createdAt:
+          type: string
+    CustomerInput:
+      type: object
+      required: [name, businessNumber]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        businessNumber:
+          type: string
+        ceo:
+          type: string
+        industry:
+          type: string
+        manager:
+          type: string
+        contact:
+          type: string
+        memo:
+          type: string
+
+    Transaction:
+      type: object
+      required:
+        - id
+        - customerId
+        - txDate
+        - merchant
+        - amount
+        - vat
+        - card
+        - cardUser
+        - memo
+        - isRecurring
+        - processed
+      properties:
+        id:
+          type: integer
+        customerId:
+          type: integer
+        txDate:
+          type: string
+        merchant:
+          type: string
+        amount:
+          type: integer
+        vat:
+          type: integer
+        card:
+          type: string
+        cardUser:
+          type: string
+        memo:
+          type: string
+        isRecurring:
+          type: boolean
+        processed:
+          type: boolean
+    TransactionRowInput:
+      type: object
+      required: [txDate, merchant, amount]
+      properties:
+        txDate:
+          type: string
+        merchant:
+          type: string
+        amount:
+          type: integer
+        vat:
+          type: integer
+        card:
+          type: string
+        cardUser:
+          type: string
+        memo:
+          type: string
+    TransactionUploadInput:
+      type: object
+      required: [customerId, fileName, rows]
+      properties:
+        customerId:
+          type: integer
+        fileName:
+          type: string
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/TransactionRowInput"
+    UploadResult:
+      type: object
+      required: [inserted, recurringDetected]
+      properties:
+        inserted:
+          type: integer
+        recurringDetected:
+          type: integer
+
+    JournalEntry:
+      type: object
+      required:
+        - id
+        - transactionId
+        - customerId
+        - txDate
+        - merchant
+        - amount
+        - account
+        - description
+        - supplyAmount
+        - vat
+        - totalAmount
+        - debitAccount
+        - creditAccount
+        - confidence
+        - needsReview
+        - isRecurring
+        - status
+      properties:
+        id:
+          type: integer
+        transactionId:
+          type: integer
+        customerId:
+          type: integer
+        txDate:
+          type: string
+        merchant:
+          type: string
+        amount:
+          type: integer
+        account:
+          type: string
+        description:
+          type: string
+        supplyAmount:
+          type: integer
+        vat:
+          type: integer
+        totalAmount:
+          type: integer
+        debitAccount:
+          type: string
+        creditAccount:
+          type: string
+        confidence:
+          type: integer
+        needsReview:
+          type: boolean
+        isRecurring:
+          type: boolean
+        status:
+          type: string
+    JournalEntryUpdate:
+      type: object
+      properties:
+        account:
+          type: string
+        description:
+          type: string
+        creditAccount:
+          type: string
+    AnalyzeInput:
+      type: object
+      required: [customerId]
+      properties:
+        customerId:
+          type: integer
+    AnalyzeResult:
+      type: object
+      required: [analyzed, needsReview, recurring, engine]
+      properties:
+        analyzed:
+          type: integer
+        needsReview:
+          type: integer
+        recurring:
+          type: integer
+        engine:
+          type: string
+
+    DashboardSummary:
+      type: object
+      required:
+        - customerCount
+        - monthlyTxCount
+        - autoJournalCount
+        - needsReviewCount
+        - estimatedInputVat
+        - savedMinutes
+        - automationRate
+      properties:
+        customerCount:
+          type: integer
+        monthlyTxCount:
+          type: integer
+        autoJournalCount:
+          type: integer
+        needsReviewCount:
+          type: integer
+        estimatedInputVat:
+          type: integer
+        savedMinutes:
+          type: integer
+        automationRate:
+          type: integer
+    MonthlyCostPoint:
+      type: object
+      required: [month, amount]
+      properties:
+        month:
+          type: string
+        amount:
+          type: integer
+    AccountBreakdownPoint:
+      type: object
+      required: [account, amount, count]
+      properties:
+        account:
+          type: string
+        amount:
+          type: integer
+        count:
+          type: integer
+
+    MonthlyReport:
+      type: object
+      required:
+        - month
+        - totalAmount
+        - totalSupply
+        - totalVat
+        - reviewCount
+        - confirmedCount
+        - automationRate
+        - savedMinutes
+        - accounts
+      properties:
+        month:
+          type: string
+        totalAmount:
+          type: integer
+        totalSupply:
+          type: integer
+        totalVat:
+          type: integer
+        reviewCount:
+          type: integer
+        confirmedCount:
+          type: integer
+        automationRate:
+          type: integer
+        savedMinutes:
+          type: integer
+        accounts:
+          type: array
+          items:
+            $ref: "#/components/schemas/AccountBreakdownPoint"
+
+    HistoryEntry:
+      type: object
+      required:
+        - id
+        - processedAt
+        - customerName
+        - fileName
+        - txCount
+        - successCount
+        - reviewCount
+        - manager
+        - status
+      properties:
+        id:
+          type: integer
+        processedAt:
+          type: string
+        customerName:
+          type: string
+        fileName:
+          type: string
+        txCount:
+          type: integer
+        successCount:
+          type: integer
+        reviewCount:
+          type: integer
+        manager:
+          type: string
+        status:
+          type: string
+
+    Rule:
+      type: object
+      required: [id, keyword, account, debitAccount]
+      properties:
+        id:
+          type: integer
+        keyword:
+          type: string
+        account:
+          type: string
+        debitAccount:
+          type: string
+    RuleInput:
+      type: object
+      required: [keyword, account]
+      properties:
+        keyword:
+          type: string
+          minLength: 1
+        account:
+          type: string
+          minLength: 1
+        debitAccount:
+          type: string
+
+    Settings:
+      type: object
+      required:
+        - companyName
+        - defaultCreditAccount
+        - vatIncluded
+        - confidenceThreshold
+        - hasApiKey
+      properties:
+        companyName:
+          type: string
+        defaultCreditAccount:
+          type: string
+        vatIncluded:
+          type: boolean
+        confidenceThreshold:
+          type: integer
+        hasApiKey:
+          type: boolean
+    SettingsUpdate:
+      type: object
+      properties:
+        companyName:
+          type: string
+        defaultCreditAccount:
+          type: string
+        vatIncluded:
+          type: boolean
+        confidenceThreshold:
+          type: integer
+        apiKey:
+          type: string
+
+    NrankKeyword:
+      type: object
+      required:
+        - id
+        - keyword
+        - category
+        - targetRank
+        - trackingCycle
+        - memo
+        - createdAt
+        - productCount
+      properties:
+        id:
+          type: integer
+        keyword:
+          type: string
+        category:
+          type: string
+        targetRank:
+          type: integer
+        trackingCycle:
+          type: string
+        memo:
+          type: string
+        createdAt:
+          type: string
+        productCount:
+          type: integer
+    NrankKeywordInput:
+      type: object
+      required: [keyword]
+      properties:
+        keyword:
+          type: string
+          minLength: 1
+        category:
+          type: string
+        targetRank:
+          type: integer
+        trackingCycle:
+          type: string
+        memo:
+          type: string
+
+    NrankProduct:
+      type: object
+      required:
+        - id
+        - productName
+        - sellerName
+        - productUrl
+        - productCode
+        - category
+        - baseKeyword
+        - keywordId
+        - price
+        - registeredDate
+        - memo
+        - createdAt
+        - currentRank
+        - previousRank
+        - status
+      properties:
+        id:
+          type: integer
+        productName:
+          type: string
+        sellerName:
+          type: string
+        productUrl:
+          type: string
+        productCode:
+          type: string
+        category:
+          type: string
+        baseKeyword:
+          type: string
+        keywordId:
+          type: ["integer", "null"]
+        price:
+          type: integer
+        registeredDate:
+          type: string
+        memo:
+          type: string
+        createdAt:
+          type: string
+        currentRank:
+          type: ["integer", "null"]
+        previousRank:
+          type: ["integer", "null"]
+        status:
+          type: string
+    NrankProductInput:
+      type: object
+      required: [productName, baseKeyword]
+      properties:
+        productName:
+          type: string
+          minLength: 1
+        sellerName:
+          type: string
+        productUrl:
+          type: string
+        productCode:
+          type: string
+        category:
+          type: string
+        baseKeyword:
+          type: string
+          minLength: 1
+        keywordId:
+          type: ["integer", "null"]
+        price:
+          type: integer
+        registeredDate:
+          type: string
+        memo:
+          type: string
+
+    NrankRankRecord:
+      type: object
+      required:
+        - id
+        - productId
+        - productName
+        - keywordId
+        - keyword
+        - trackingDate
+        - currentRank
+        - previousRank
+        - rankChange
+        - reviewCount
+        - reviewIncrease
+        - purchaseCount
+        - purchaseIncrease
+        - price
+        - status
+        - createdAt
+      properties:
+        id:
+          type: integer
+        productId:
+          type: integer
+        productName:
+          type: string
+        keywordId:
+          type: ["integer", "null"]
+        keyword:
+          type: string
+        trackingDate:
+          type: string
+        currentRank:
+          type: ["integer", "null"]
+        previousRank:
+          type: ["integer", "null"]
+        rankChange:
+          type: integer
+        reviewCount:
+          type: integer
+        reviewIncrease:
+          type: integer
+        purchaseCount:
+          type: integer
+        purchaseIncrease:
+          type: integer
+        price:
+          type: integer
+        status:
+          type: string
+        createdAt:
+          type: string
+
+    NrankRankRow:
+      type: object
+      required: [trackingDate, productCode, currentRank]
+      properties:
+        trackingDate:
+          type: string
+        productCode:
+          type: string
+        keyword:
+          type: string
+        currentRank:
+          type: integer
+        reviewCount:
+          type: integer
+        purchaseCount:
+          type: integer
+        price:
+          type: integer
+    NrankRankUploadInput:
+      type: object
+      required: [fileName, rows]
+      properties:
+        fileName:
+          type: string
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/NrankRankRow"
+    NrankUploadResult:
+      type: object
+      required: [inserted, matched, skipped]
+      properties:
+        inserted:
+          type: integer
+        matched:
+          type: integer
+        skipped:
+          type: integer
+
+    NrankTrackInput:
+      type: object
+      properties:
+        keywordId:
+          type: ["integer", "null"]
+        productId:
+          type: ["integer", "null"]
+    NrankTrackResult:
+      type: object
+      required: [trackingDate, productCount, successCount, failedCount, engine]
+      properties:
+        trackingDate:
+          type: string
+        productCount:
+          type: integer
+        successCount:
+          type: integer
+        failedCount:
+          type: integer
+        engine:
+          type: string
+
+    NrankProductDetail:
+      type: object
+      required:
+        - product
+        - bestRank
+        - worstRank
+        - avgRank
+        - totalReviewIncrease
+        - totalPurchaseIncrease
+        - rankHistory
+        - reviewHistory
+        - purchaseHistory
+        - priceHistory
+        - keywordRankings
+      properties:
+        product:
+          $ref: "#/components/schemas/NrankProduct"
+        bestRank:
+          type: ["integer", "null"]
+        worstRank:
+          type: ["integer", "null"]
+        avgRank:
+          type: ["number", "null"]
+        totalReviewIncrease:
+          type: integer
+        totalPurchaseIncrease:
+          type: integer
+        rankHistory:
+          type: array
+          items:
+            $ref: "#/components/schemas/NrankRankPoint"
+        reviewHistory:
+          type: array
+          items:
+            $ref: "#/components/schemas/NrankMetricPoint"
+        purchaseHistory:
+          type: array
+          items:
+            $ref: "#/components/schemas/NrankMetricPoint"
+        priceHistory:
+          type: array
+          items:
+            $ref: "#/components/schemas/NrankMetricPoint"
+        keywordRankings:
+          type: array
+          items:
+            $ref: "#/components/schemas/NrankKeywordRanking"
+    NrankRankPoint:
+      type: object
+      required: [date, rank]
+      properties:
+        date:
+          type: string
+        rank:
+          type: ["integer", "null"]
+    NrankMetricPoint:
+      type: object
+      required: [date, value]
+      properties:
+        date:
+          type: string
+        value:
+          type: integer
+    NrankKeywordRanking:
+      type: object
+      required: [keyword, currentRank, targetRank, achieved]
+      properties:
+        keyword:
+          type: string
+        currentRank:
+          type: ["integer", "null"]
+        targetRank:
+          type: integer
+        achieved:
+          type: boolean
+
+    NrankDashboard:
+      type: object
+      required:
+        - keywordCount
+        - productCount
+        - trackedTodayCount
+        - rankUpCount
+        - rankDownCount
+        - maintainCount
+        - reviewIncreaseCount
+        - purchaseIncreaseCount
+        - goalAchievedCount
+        - top10Count
+        - avgRank
+        - lastTrackedAt
+      properties:
+        keywordCount:
+          type: integer
+        productCount:
+          type: integer
+        trackedTodayCount:
+          type: integer
+        rankUpCount:
+          type: integer
+        rankDownCount:
+          type: integer
+        maintainCount:
+          type: integer
+        reviewIncreaseCount:
+          type: integer
+        purchaseIncreaseCount:
+          type: integer
+        goalAchievedCount:
+          type: integer
+        top10Count:
+          type: integer
+        avgRank:
+          type: ["number", "null"]
+        lastTrackedAt:
+          type: ["string", "null"]
+    NrankAvgRankPoint:
+      type: object
+      required: [date, avgRank]
+      properties:
+        date:
+          type: string
+        avgRank:
+          type: ["number", "null"]
+    NrankKeywordTop10Point:
+      type: object
+      required: [keyword, top10Count, productCount]
+      properties:
+        keyword:
+          type: string
+        top10Count:
+          type: integer
+        productCount:
+          type: integer
+    NrankRatioPoint:
+      type: object
+      required: [status, count]
+      properties:
+        status:
+          type: string
+        count:
+          type: integer
+
+    NrankReport:
+      type: object
+      required:
+        - days
+        - fromDate
+        - toDate
+        - avgRank
+        - bestRank
+        - worstRank
+        - rankImprovement
+        - totalReviewIncrease
+        - totalPurchaseIncrease
+        - goalAchievedCount
+        - summary
+        - rows
+      properties:
+        days:
+          type: integer
+        fromDate:
+          type: string
+        toDate:
+          type: string
+        avgRank:
+          type: ["number", "null"]
+        bestRank:
+          type: ["integer", "null"]
+        worstRank:
+          type: ["integer", "null"]
+        rankImprovement:
+          type: integer
+        totalReviewIncrease:
+          type: integer
+        totalPurchaseIncrease:
+          type: integer
+        goalAchievedCount:
+          type: integer
+        summary:
+          type: string
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/NrankReportRow"
+    NrankReportRow:
+      type: object
+      required:
+        - productId
+        - productName
+        - keyword
+        - startRank
+        - endRank
+        - bestRank
+        - rankChange
+        - reviewIncrease
+        - purchaseIncrease
+        - targetRank
+        - achieved
+      properties:
+        productId:
+          type: integer
+        productName:
+          type: string
+        keyword:
+          type: string
+        startRank:
+          type: ["integer", "null"]
+        endRank:
+          type: ["integer", "null"]
+        bestRank:
+          type: ["integer", "null"]
+        rankChange:
+          type: integer
+        reviewIncrease:
+          type: integer
+        purchaseIncrease:
+          type: integer
+        targetRank:
+          type: integer
+        achieved:
+          type: boolean
+
+    NrankAutomationLog:
+      type: object
+      required:
+        - id
+        - executedAt
+        - keyword
+        - productCount
+        - successCount
+        - failedCount
+        - status
+        - memo
+      properties:
+        id:
+          type: integer
+        executedAt:
+          type: string
+        keyword:
+          type: string
+        productCount:
+          type: integer
+        successCount:
+          type: integer
+        failedCount:
+          type: integer
+        status:
+          type: string
+        memo:
+          type: string
+
+    NrankSettings:
+      type: object
+      required:
+        - companyName
+        - defaultTargetRank
+        - trackingCycle
+        - rankOutThreshold
+        - autoTracking
+        - hasApiKey
+      properties:
+        companyName:
+          type: string
+        defaultTargetRank:
+          type: integer
+        trackingCycle:
+          type: string
+        rankOutThreshold:
+          type: integer
+        autoTracking:
+          type: boolean
+        hasApiKey:
+          type: boolean
+    NrankSettingsUpdate:
+      type: object
+      properties:
+        companyName:
+          type: string
+        defaultTargetRank:
+          type: integer
+        trackingCycle:
+          type: string
+        rankOutThreshold:
+          type: integer
+        autoTracking:
+          type: boolean
+        apiKey:
+          type: string

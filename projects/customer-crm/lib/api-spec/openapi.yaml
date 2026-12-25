@@ -1,0 +1,1090 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Customer CRM API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: auth
+    description: Authentication
+  - name: customers
+    description: Customer database
+  - name: consultations
+    description: Consultation history
+  - name: pipeline
+    description: Sales pipeline
+  - name: tags
+    description: Tags
+  - name: duplicates
+    description: Duplicate management
+  - name: uploads
+    description: CSV uploads
+  - name: dashboard
+    description: Dashboard
+  - name: reports
+    description: Reports
+  - name: settings
+    description: Settings
+  - name: public
+    description: Public consultation form
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Log in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthUser"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Log out
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResult"
+  /auth/me:
+    get:
+      operationId: getCurrentUser
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthUser"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /customers:
+    get:
+      operationId: listCustomers
+      tags: [customers]
+      summary: List customers
+      parameters:
+        - { name: name, in: query, required: false, schema: { type: string } }
+        - { name: phone, in: query, required: false, schema: { type: string } }
+        - { name: source, in: query, required: false, schema: { type: string } }
+        - { name: interestProduct, in: query, required: false, schema: { type: string } }
+        - { name: grade, in: query, required: false, schema: { type: string } }
+        - { name: consultationStatus, in: query, required: false, schema: { type: string } }
+        - { name: salesStage, in: query, required: false, schema: { type: string } }
+        - { name: privacyConsent, in: query, required: false, schema: { type: string } }
+        - { name: startDate, in: query, required: false, schema: { type: string } }
+        - { name: endDate, in: query, required: false, schema: { type: string } }
+      responses:
+        "200":
+          description: Customer list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Customer"
+    post:
+      operationId: createCustomer
+      tags: [customers]
+      summary: Create customer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CustomerInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Customer"
+  /customers/{id}:
+    get:
+      operationId: getCustomer
+      tags: [customers]
+      summary: Get customer detail
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: Customer detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerDetail"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    patch:
+      operationId: updateCustomer
+      tags: [customers]
+      summary: Update customer
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CustomerUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Customer"
+    delete:
+      operationId: deleteCustomer
+      tags: [customers]
+      summary: Delete customer
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResult"
+  /customers/{id}/stage:
+    patch:
+      operationId: updateCustomerStage
+      tags: [pipeline]
+      summary: Update sales stage
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StageUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Customer"
+  /customers/{id}/recompute-grade:
+    post:
+      operationId: recomputeCustomerGrade
+      tags: [customers]
+      summary: Recompute customer grade automatically
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Customer"
+  /customers/{id}/tags:
+    post:
+      operationId: assignTag
+      tags: [tags]
+      summary: Assign a tag to a customer
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TagAssignInput"
+      responses:
+        "200":
+          description: Assigned
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResult"
+  /customers/{id}/tags/{tagId}:
+    delete:
+      operationId: unassignTag
+      tags: [tags]
+      summary: Remove a tag from a customer
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: tagId, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: Removed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResult"
+
+  /consultations:
+    get:
+      operationId: listConsultations
+      tags: [consultations]
+      summary: List consultations
+      parameters:
+        - { name: scope, in: query, required: false, schema: { type: string }, description: "all | today | upcoming" }
+      responses:
+        "200":
+          description: Consultations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Consultation"
+    post:
+      operationId: createConsultation
+      tags: [consultations]
+      summary: Create a consultation record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConsultationInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Consultation"
+  /consultations/{id}:
+    patch:
+      operationId: updateConsultation
+      tags: [consultations]
+      summary: Update a consultation record
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConsultationUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Consultation"
+
+  /pipeline:
+    get:
+      operationId: getPipeline
+      tags: [pipeline]
+      summary: Get sales pipeline grouped by stage
+      responses:
+        "200":
+          description: Pipeline
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PipelineStage"
+
+  /tags:
+    get:
+      operationId: listTags
+      tags: [tags]
+      summary: List tags with customer counts
+      responses:
+        "200":
+          description: Tags
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Tag"
+    post:
+      operationId: createTag
+      tags: [tags]
+      summary: Create a tag
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TagInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tag"
+  /tags/{id}:
+    delete:
+      operationId: deleteTag
+      tags: [tags]
+      summary: Delete a tag
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResult"
+
+  /duplicates:
+    get:
+      operationId: listDuplicates
+      tags: [duplicates]
+      summary: List pending duplicate groups
+      responses:
+        "200":
+          description: Duplicate groups
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DuplicateGroup"
+  /duplicates/scan:
+    post:
+      operationId: scanDuplicates
+      tags: [duplicates]
+      summary: Rescan existing customers for duplicates
+      responses:
+        "200":
+          description: Scan result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanResult"
+  /duplicates/{id}/merge:
+    post:
+      operationId: mergeDuplicate
+      tags: [duplicates]
+      summary: Merge a duplicate into the existing customer
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: Merged
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResult"
+  /duplicates/{id}/ignore:
+    post:
+      operationId: ignoreDuplicate
+      tags: [duplicates]
+      summary: Ignore a duplicate group
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: Ignored
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResult"
+  /duplicates/{id}/register:
+    post:
+      operationId: registerDuplicateAsNew
+      tags: [duplicates]
+      summary: Register the duplicate candidate as a new separate customer
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: Registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Customer"
+
+  /uploads/preview:
+    post:
+      operationId: previewUpload
+      tags: [uploads]
+      summary: Validate and classify uploaded rows
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UploadPreviewInput"
+      responses:
+        "200":
+          description: Preview result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadPreviewResult"
+  /uploads/commit:
+    post:
+      operationId: commitUpload
+      tags: [uploads]
+      summary: Commit new customers from an upload
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UploadCommitInput"
+      responses:
+        "200":
+          description: Commit result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadCommitResult"
+  /uploads/logs:
+    get:
+      operationId: listUploadLogs
+      tags: [uploads]
+      summary: List upload logs
+      responses:
+        "200":
+          description: Upload logs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UploadLog"
+
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Dashboard summary counters
+      responses:
+        "200":
+          description: Summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+  /dashboard/charts:
+    get:
+      operationId: getDashboardCharts
+      tags: [dashboard]
+      summary: Dashboard chart aggregates
+      responses:
+        "200":
+          description: Charts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardCharts"
+
+  /reports:
+    get:
+      operationId: getReports
+      tags: [reports]
+      summary: Aggregated report data
+      responses:
+        "200":
+          description: Reports
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportData"
+
+  /settings:
+    get:
+      operationId: getSettings
+      tags: [settings]
+      summary: Get settings
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Setting"
+    put:
+      operationId: updateSettings
+      tags: [settings]
+      summary: Update settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SettingsInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Setting"
+  /settings/reset:
+    post:
+      operationId: resetData
+      tags: [settings]
+      summary: Reset all data and reseed
+      responses:
+        "200":
+          description: Reset done
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResult"
+
+  /public/organizations:
+    get:
+      operationId: listPublicOrganizations
+      tags: [public]
+      summary: List organizations for the public inquiry form
+      responses:
+        "200":
+          description: Organization list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PublicOrganization"
+
+  /public/inquiries:
+    post:
+      operationId: submitPublicInquiry
+      tags: [public]
+      summary: Submit a public consultation inquiry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PublicInquiryInput"
+      responses:
+        "200":
+          description: Submitted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicInquiryResult"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+    OkResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+      required:
+        - success
+    ScanResult:
+      type: object
+      properties:
+        found:
+          type: integer
+      required:
+        - found
+
+    LoginInput:
+      type: object
+      required: [username, password]
+      properties:
+        username: { type: string, minLength: 1 }
+        password: { type: string, minLength: 1 }
+    AuthUser:
+      type: object
+      required: [id, username, role, organizationId, organizationName]
+      properties:
+        id: { type: integer }
+        username: { type: string }
+        role: { type: string }
+        organizationId: { type: integer }
+        organizationName: { type: string }
+    PublicOrganization:
+      type: object
+      required: [slug, name]
+      properties:
+        slug: { type: string }
+        name: { type: string }
+
+    Customer:
+      type: object
+      required:
+        - id
+        - customerCode
+        - name
+        - phone
+        - customerGrade
+        - consultationStatus
+        - salesStage
+        - privacyConsent
+        - marketingConsent
+        - createdAt
+        - updatedAt
+      properties:
+        id: { type: integer }
+        customerCode: { type: string }
+        name: { type: string }
+        phone: { type: string }
+        email: { type: ["string", "null"] }
+        region: { type: ["string", "null"] }
+        ageGroup: { type: ["string", "null"] }
+        gender: { type: ["string", "null"] }
+        job: { type: ["string", "null"] }
+        source: { type: ["string", "null"] }
+        interestProduct: { type: ["string", "null"] }
+        inquiryContent: { type: ["string", "null"] }
+        customerGrade: { type: string }
+        consultationStatus: { type: string }
+        salesStage: { type: string }
+        privacyConsent: { type: boolean }
+        marketingConsent: { type: boolean }
+        manager: { type: ["string", "null"] }
+        memo: { type: ["string", "null"] }
+        lastConsultationDate: { type: ["string", "null"] }
+        createdAt: { type: string }
+        updatedAt: { type: string }
+    CustomerDetail:
+      type: object
+      required: [customer, consultations, tags]
+      properties:
+        customer:
+          $ref: "#/components/schemas/Customer"
+        consultations:
+          type: array
+          items:
+            $ref: "#/components/schemas/Consultation"
+        tags:
+          type: array
+          items:
+            $ref: "#/components/schemas/Tag"
+    CustomerInput:
+      type: object
+      required: [name, phone]
+      properties:
+        name: { type: string, minLength: 1 }
+        phone: { type: string, minLength: 1 }
+        email: { type: string }
+        region: { type: string }
+        ageGroup: { type: string }
+        gender: { type: string }
+        job: { type: string }
+        source: { type: string }
+        interestProduct: { type: string }
+        inquiryContent: { type: string }
+        customerGrade: { type: string }
+        consultationStatus: { type: string }
+        salesStage: { type: string }
+        privacyConsent: { type: boolean }
+        marketingConsent: { type: boolean }
+        manager: { type: string }
+        memo: { type: string }
+    CustomerUpdate:
+      type: object
+      properties:
+        name: { type: string, minLength: 1 }
+        phone: { type: string, minLength: 1 }
+        email: { type: string }
+        region: { type: string }
+        ageGroup: { type: string }
+        gender: { type: string }
+        job: { type: string }
+        source: { type: string }
+        interestProduct: { type: string }
+        inquiryContent: { type: string }
+        customerGrade: { type: string }
+        consultationStatus: { type: string }
+        salesStage: { type: string }
+        privacyConsent: { type: boolean }
+        marketingConsent: { type: boolean }
+        manager: { type: string }
+        memo: { type: string }
+
+    Consultation:
+      type: object
+      required:
+        - id
+        - customerId
+        - consultationDate
+        - consultant
+        - consultationType
+        - content
+        - createdAt
+      properties:
+        id: { type: integer }
+        customerId: { type: integer }
+        customerName: { type: ["string", "null"] }
+        consultationDate: { type: string }
+        consultant: { type: string }
+        consultationType: { type: string }
+        content: { type: string }
+        customerResponse: { type: ["string", "null"] }
+        nextAction: { type: ["string", "null"] }
+        nextContactDate: { type: ["string", "null"] }
+        result: { type: ["string", "null"] }
+        createdAt: { type: string }
+    ConsultationInput:
+      type: object
+      required: [customerId, consultationDate, consultant, consultationType, content]
+      properties:
+        customerId: { type: integer }
+        consultationDate: { type: string }
+        consultant: { type: string }
+        consultationType: { type: string }
+        content: { type: string }
+        customerResponse: { type: string }
+        nextAction: { type: string }
+        nextContactDate: { type: string }
+        result: { type: string }
+    ConsultationUpdate:
+      type: object
+      properties:
+        consultationDate: { type: string }
+        consultant: { type: string }
+        consultationType: { type: string }
+        content: { type: string }
+        customerResponse: { type: string }
+        nextAction: { type: string }
+        nextContactDate: { type: string }
+        result: { type: string }
+
+    PipelineStage:
+      type: object
+      required: [stage, count, estimatedRevenue, customers]
+      properties:
+        stage: { type: string }
+        count: { type: integer }
+        estimatedRevenue: { type: number }
+        customers:
+          type: array
+          items:
+            $ref: "#/components/schemas/Customer"
+    StageUpdate:
+      type: object
+      required: [salesStage]
+      properties:
+        salesStage: { type: string }
+
+    Tag:
+      type: object
+      required: [id, name, color]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        color: { type: string }
+        customerCount: { type: integer }
+    TagInput:
+      type: object
+      required: [name, color]
+      properties:
+        name: { type: string, minLength: 1 }
+        color: { type: string }
+    TagAssignInput:
+      type: object
+      required: [tagId]
+      properties:
+        tagId: { type: integer }
+
+    DuplicateCandidate:
+      type: object
+      properties:
+        name: { type: ["string", "null"] }
+        phone: { type: ["string", "null"] }
+        email: { type: ["string", "null"] }
+        region: { type: ["string", "null"] }
+        source: { type: ["string", "null"] }
+        interestProduct: { type: ["string", "null"] }
+        inquiryContent: { type: ["string", "null"] }
+        manager: { type: ["string", "null"] }
+        privacyConsent: { type: ["boolean", "null"] }
+        marketingConsent: { type: ["boolean", "null"] }
+    DuplicateGroup:
+      type: object
+      required: [id, duplicateReason, status, createdAt, candidate]
+      properties:
+        id: { type: integer }
+        existingCustomer:
+          $ref: "#/components/schemas/Customer"
+        candidate:
+          $ref: "#/components/schemas/DuplicateCandidate"
+        duplicateReason: { type: string }
+        status: { type: string }
+        createdAt: { type: string }
+
+    UploadRow:
+      type: object
+      properties:
+        name: { type: string }
+        phone: { type: string }
+        email: { type: string }
+        region: { type: string }
+        source: { type: string }
+        interestProduct: { type: string }
+        inquiryContent: { type: string }
+        privacyConsent: { type: string }
+        marketingConsent: { type: string }
+        manager: { type: string }
+    UploadPreviewRow:
+      type: object
+      required: [row, status]
+      properties:
+        row:
+          $ref: "#/components/schemas/UploadRow"
+        status: { type: string }
+        reason: { type: ["string", "null"] }
+    UploadPreviewInput:
+      type: object
+      required: [rows]
+      properties:
+        fileName: { type: string }
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/UploadRow"
+    UploadPreviewResult:
+      type: object
+      required: [rows, total, newCount, duplicateCount, errorCount]
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/UploadPreviewRow"
+        total: { type: integer }
+        newCount: { type: integer }
+        duplicateCount: { type: integer }
+        errorCount: { type: integer }
+    UploadCommitInput:
+      type: object
+      required: [rows]
+      properties:
+        fileName: { type: string }
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/UploadRow"
+    UploadCommitResult:
+      type: object
+      required: [total, successCount, duplicateCount, errorCount]
+      properties:
+        total: { type: integer }
+        successCount: { type: integer }
+        duplicateCount: { type: integer }
+        errorCount: { type: integer }
+        message: { type: string }
+    UploadLog:
+      type: object
+      required: [id, fileName, totalCount, successCount, duplicateCount, errorCount, uploadedAt]
+      properties:
+        id: { type: integer }
+        fileName: { type: string }
+        totalCount: { type: integer }
+        successCount: { type: integer }
+        duplicateCount: { type: integer }
+        errorCount: { type: integer }
+        uploadedAt: { type: string }
+        uploadedBy: { type: ["string", "null"] }
+
+    DashboardSummary:
+      type: object
+      required:
+        - totalCustomers
+        - newToday
+        - newThisMonth
+        - duplicateSuspects
+        - waitingConsultation
+        - completedConsultation
+        - highContractLikelihood
+        - contractCompleted
+        - privacyConsented
+        - notConsented
+      properties:
+        totalCustomers: { type: integer }
+        newToday: { type: integer }
+        newThisMonth: { type: integer }
+        duplicateSuspects: { type: integer }
+        waitingConsultation: { type: integer }
+        completedConsultation: { type: integer }
+        highContractLikelihood: { type: integer }
+        contractCompleted: { type: integer }
+        privacyConsented: { type: integer }
+        notConsented: { type: integer }
+    NameValue:
+      type: object
+      required: [name, value]
+      properties:
+        name: { type: string }
+        value: { type: integer }
+    MonthlyPoint:
+      type: object
+      required: [month, count]
+      properties:
+        month: { type: string }
+        count: { type: integer }
+    DashboardCharts:
+      type: object
+      required: [monthlyNew, bySource, byProduct, byStage, byStatus, byTag]
+      properties:
+        monthlyNew:
+          type: array
+          items: { $ref: "#/components/schemas/MonthlyPoint" }
+        bySource:
+          type: array
+          items: { $ref: "#/components/schemas/NameValue" }
+        byProduct:
+          type: array
+          items: { $ref: "#/components/schemas/NameValue" }
+        byStage:
+          type: array
+          items: { $ref: "#/components/schemas/NameValue" }
+        byStatus:
+          type: array
+          items: { $ref: "#/components/schemas/NameValue" }
+        byTag:
+          type: array
+          items: { $ref: "#/components/schemas/NameValue" }
+    ReportData:
+      type: object
+      required:
+        - monthlyNew
+        - bySource
+        - byProduct
+        - byGrade
+        - byStatus
+        - byStage
+        - contractCompletionRate
+        - consultationConversionRate
+        - marketingConsentRate
+        - privacyConsentRate
+        - byManagerConsultations
+        - byManagerContracts
+      properties:
+        monthlyNew:
+          type: array
+          items: { $ref: "#/components/schemas/MonthlyPoint" }
+        bySource:
+          type: array
+          items: { $ref: "#/components/schemas/NameValue" }
+        byProduct:
+          type: array
+          items: { $ref: "#/components/schemas/NameValue" }
+        byGrade:
+          type: array
+          items: { $ref: "#/components/schemas/NameValue" }
+        byStatus:
+          type: array
+          items: { $ref: "#/components/schemas/NameValue" }
+        byStage:
+          type: array
+          items: { $ref: "#/components/schemas/NameValue" }
+        contractCompletionRate: { type: number }
+        consultationConversionRate: { type: number }
+        marketingConsentRate: { type: number }
+        privacyConsentRate: { type: number }
+        byManagerConsultations:
+          type: array
+          items: { $ref: "#/components/schemas/NameValue" }
+        byManagerContracts:
+          type: array
+          items: { $ref: "#/components/schemas/NameValue" }
+
+    Setting:
+      type: object
+      required: [key, value]
+      properties:
+        key: { type: string }
+        value: { type: string }
+    SettingsInput:
+      type: object
+      required: [settings]
+      properties:
+        settings:
+          type: array
+          items:
+            $ref: "#/components/schemas/Setting"
+
+    PublicInquiryInput:
+      type: object
+      required: [organizationSlug, name, phone, privacyConsent]
+      properties:
+        organizationSlug: { type: string, minLength: 1 }
+        name: { type: string, minLength: 1 }
+        phone: { type: string, minLength: 1 }
+        email: { type: string }
+        region: { type: string }
+        interestProduct: { type: string }
+        inquiryContent: { type: string }
+        privacyConsent: { type: boolean }
+        marketingConsent: { type: boolean }
+    PublicInquiryResult:
+      type: object
+      required: [success, duplicate, message]
+      properties:
+        success: { type: boolean }
+        duplicate: { type: boolean }
+        customerId: { type: ["integer", "null"] }
+        message: { type: string }

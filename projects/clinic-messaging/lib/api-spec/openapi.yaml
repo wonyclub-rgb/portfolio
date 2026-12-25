@@ -1,0 +1,1360 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: 샘플의원 환자 커뮤니케이션 플랫폼 API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: auth
+    description: 관리자 인증
+  - name: dashboard
+    description: 관리자 대시보드
+  - name: patients
+    description: 환자 관리
+  - name: appointments
+    description: 예약 관리
+  - name: templates
+    description: 알림 템플릿 관리
+  - name: contents
+    description: 건강정보 콘텐츠 관리
+  - name: logs
+    description: 발송 이력 관리
+  - name: scheduler
+    description: 발송 스케줄러
+  - name: settings
+    description: 설정
+  - name: mobile
+    description: 환자 모바일 웹앱
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /auth/login:
+    post:
+      operationId: loginUser
+      tags: [auth]
+      summary: 관리자 로그인
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: 로그인 성공
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: 인증 실패
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /auth/logout:
+    post:
+      operationId: logoutUser
+      tags: [auth]
+      summary: 로그아웃
+      responses:
+        "200":
+          description: 로그아웃 성공
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ok"
+  /auth/me:
+    get:
+      operationId: getCurrentUser
+      tags: [auth]
+      summary: 현재 로그인한 관리자 조회
+      responses:
+        "200":
+          description: 현재 사용자
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: 미인증
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: 대시보드 요약 데이터
+      responses:
+        "200":
+          description: 요약
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /patients:
+    get:
+      operationId: listPatients
+      tags: [patients]
+      summary: 환자 목록
+      parameters:
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 환자 목록
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Patient"
+    post:
+      operationId: createPatient
+      tags: [patients]
+      summary: 환자 등록
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PatientInput"
+      responses:
+        "201":
+          description: 등록 완료
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Patient"
+  /patients/{id}:
+    get:
+      operationId: getPatient
+      tags: [patients]
+      summary: 환자 상세 조회
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: 환자 상세
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PatientDetail"
+        "404":
+          description: 없음
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    patch:
+      operationId: updatePatient
+      tags: [patients]
+      summary: 환자 수정
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PatientUpdate"
+      responses:
+        "200":
+          description: 수정 완료
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Patient"
+    delete:
+      operationId: deletePatient
+      tags: [patients]
+      summary: 환자 삭제
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: 삭제 완료
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ok"
+  /patients/{id}/recommended-contents:
+    get:
+      operationId: getPatientRecommendedContents
+      tags: [patients]
+      summary: 환자별 추천 건강정보 콘텐츠
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: 추천 콘텐츠
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HealthContent"
+
+  /appointments:
+    get:
+      operationId: listAppointments
+      tags: [appointments]
+      summary: 예약 목록
+      parameters:
+        - name: date
+          in: query
+          required: false
+          description: YYYY-MM-DD 형식 날짜 필터
+          schema:
+            type: string
+        - name: patientId
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 예약 목록
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Appointment"
+    post:
+      operationId: createAppointment
+      tags: [appointments]
+      summary: 예약 등록 (예약 확정 알림 로그 자동 생성)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppointmentInput"
+      responses:
+        "201":
+          description: 등록 완료
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Appointment"
+  /appointments/calendar:
+    get:
+      operationId: getAppointmentCalendar
+      tags: [appointments]
+      summary: 월간 예약 캘린더 집계
+      parameters:
+        - name: month
+          in: query
+          required: true
+          description: YYYY-MM 형식
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 날짜별 예약 집계
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CalendarDay"
+  /appointments/{id}:
+    get:
+      operationId: getAppointment
+      tags: [appointments]
+      summary: 예약 상세 조회
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: 예약 상세
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Appointment"
+        "404":
+          description: 없음
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    patch:
+      operationId: updateAppointment
+      tags: [appointments]
+      summary: 예약 수정 / 상태 변경 (변경·취소 시 안내 로그 자동 생성)
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppointmentUpdate"
+      responses:
+        "200":
+          description: 수정 완료
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Appointment"
+    delete:
+      operationId: deleteAppointment
+      tags: [appointments]
+      summary: 예약 삭제
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: 삭제 완료
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ok"
+
+  /message-templates:
+    get:
+      operationId: listMessageTemplates
+      tags: [templates]
+      summary: 알림 템플릿 목록
+      responses:
+        "200":
+          description: 템플릿 목록
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MessageTemplate"
+    post:
+      operationId: createMessageTemplate
+      tags: [templates]
+      summary: 알림 템플릿 등록
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MessageTemplateInput"
+      responses:
+        "201":
+          description: 등록 완료
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageTemplate"
+  /message-templates/preview:
+    post:
+      operationId: previewMessageTemplate
+      tags: [templates]
+      summary: 템플릿 변수 치환 미리보기
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TemplatePreviewInput"
+      responses:
+        "200":
+          description: 미리보기 결과
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TemplatePreviewResult"
+  /message-templates/{id}:
+    get:
+      operationId: getMessageTemplate
+      tags: [templates]
+      summary: 템플릿 상세 조회
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: 템플릿
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageTemplate"
+        "404":
+          description: 없음
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    patch:
+      operationId: updateMessageTemplate
+      tags: [templates]
+      summary: 템플릿 수정
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MessageTemplateUpdate"
+      responses:
+        "200":
+          description: 수정 완료
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageTemplate"
+    delete:
+      operationId: deleteMessageTemplate
+      tags: [templates]
+      summary: 템플릿 삭제
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: 삭제 완료
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ok"
+
+  /health-contents:
+    get:
+      operationId: listHealthContents
+      tags: [contents]
+      summary: 건강정보 콘텐츠 목록
+      parameters:
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 콘텐츠 목록
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HealthContent"
+    post:
+      operationId: createHealthContent
+      tags: [contents]
+      summary: 콘텐츠 등록
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HealthContentInput"
+      responses:
+        "201":
+          description: 등록 완료
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthContent"
+  /health-contents/{id}:
+    get:
+      operationId: getHealthContent
+      tags: [contents]
+      summary: 콘텐츠 상세 조회
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: 콘텐츠
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthContent"
+        "404":
+          description: 없음
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    patch:
+      operationId: updateHealthContent
+      tags: [contents]
+      summary: 콘텐츠 수정
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HealthContentUpdate"
+      responses:
+        "200":
+          description: 수정 완료
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthContent"
+    delete:
+      operationId: deleteHealthContent
+      tags: [contents]
+      summary: 콘텐츠 삭제
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: 삭제 완료
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ok"
+
+  /message-logs:
+    get:
+      operationId: listMessageLogs
+      tags: [logs]
+      summary: 발송 이력 목록
+      parameters:
+        - name: patientId
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: appointmentId
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 발송 이력
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MessageLog"
+    post:
+      operationId: createMessageLog
+      tags: [logs]
+      summary: 발송 이력 추가
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MessageLogInput"
+      responses:
+        "201":
+          description: 생성됨
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageLog"
+  /message-logs/{id}:
+    patch:
+      operationId: updateMessageLog
+      tags: [logs]
+      summary: 발송 이력 수정
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MessageLogUpdate"
+      responses:
+        "200":
+          description: 수정 완료
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageLog"
+        "404":
+          description: 없음
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    delete:
+      operationId: deleteMessageLog
+      tags: [logs]
+      summary: 발송 이력 삭제
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: 삭제 완료
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ok"
+  /message-logs/{id}/read:
+    patch:
+      operationId: markMessageLogRead
+      tags: [logs]
+      summary: 알림 읽음 처리
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: 읽음 처리 완료
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageLog"
+
+  /scheduler/day-before-reminders:
+    post:
+      operationId: runDayBeforeReminders
+      tags: [scheduler]
+      summary: 하루 전 리마인드 생성
+      responses:
+        "200":
+          description: 실행 결과
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SchedulerResult"
+  /scheduler/day-of-reminders:
+    post:
+      operationId: runDayOfReminders
+      tags: [scheduler]
+      summary: 당일 리마인드 생성
+      responses:
+        "200":
+          description: 실행 결과
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SchedulerResult"
+  /scheduler/retry-failed:
+    post:
+      operationId: retryFailedMessages
+      tags: [scheduler]
+      summary: 미발송/실패 알림 재처리
+      responses:
+        "200":
+          description: 실행 결과
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SchedulerResult"
+
+  /settings:
+    get:
+      operationId: getSettings
+      tags: [settings]
+      summary: 병원 설정 조회 (API 키 마스킹)
+      responses:
+        "200":
+          description: 설정
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+    patch:
+      operationId: updateSettings
+      tags: [settings]
+      summary: 병원 설정 수정
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SettingsUpdate"
+      responses:
+        "200":
+          description: 수정 완료
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+
+  /mobile/patients/{id}/home:
+    get:
+      operationId: getMobileHome
+      tags: [mobile]
+      summary: 환자 모바일 홈 데이터
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: 모바일 홈
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MobileHome"
+        "404":
+          description: 없음
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /mobile/patients/{id}/appointments:
+    get:
+      operationId: getMobileAppointments
+      tags: [mobile]
+      summary: 환자 모바일 예약 목록
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: 예약 목록
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Appointment"
+        "404":
+          description: 없음
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /mobile/patients/{id}/contents:
+    get:
+      operationId: getMobileContents
+      tags: [mobile]
+      summary: 환자 모바일 맞춤 건강정보
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: 건강정보 목록
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HealthContent"
+        "404":
+          description: 없음
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /mobile/patients/{id}/notifications:
+    get:
+      operationId: getMobileNotifications
+      tags: [mobile]
+      summary: 환자 모바일 알림함
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: 알림 목록
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MessageLog"
+        "404":
+          description: 없음
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /mobile/info:
+    get:
+      operationId: getMobileInfo
+      tags: [mobile]
+      summary: 병원 안내 정보(공개)
+      responses:
+        "200":
+          description: 병원 정보
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MobileInfo"
+
+components:
+  parameters:
+    IdParam:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+    Ok:
+      type: object
+      required: [ok]
+      properties:
+        ok:
+          type: boolean
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
+    MobileInfo:
+      type: object
+      required: [hospitalName, hospitalPhone, hospitalAddress, openingHours, pushEnabled]
+      properties:
+        hospitalName:
+          type: string
+        hospitalPhone:
+          type: string
+        hospitalAddress:
+          type: string
+        openingHours:
+          type: string
+        pushEnabled:
+          type: boolean
+
+    LoginInput:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+          minLength: 1
+        password:
+          type: string
+          minLength: 1
+    User:
+      type: object
+      required: [id, username, role]
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        role:
+          type: string
+
+    Patient:
+      type: object
+      required: [id, name, phone, birthDate, gender, diseaseTags, memo, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        phone:
+          type: string
+        birthDate:
+          type: string
+          description: YYYY-MM-DD
+        gender:
+          type: string
+          description: 남 / 여
+        diseaseTags:
+          type: array
+          items:
+            type: string
+          description: "질환 태그: 두통, 어지럼증, 목통증, 허리통증, 신경통, 주사치료, 약복용, 기타"
+        memo:
+          type: string
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+    PatientInput:
+      type: object
+      required: [name, phone, birthDate, gender, diseaseTags]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        phone:
+          type: string
+          minLength: 1
+        birthDate:
+          type: string
+        gender:
+          type: string
+        diseaseTags:
+          type: array
+          items:
+            type: string
+        memo:
+          type: string
+    PatientUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        phone:
+          type: string
+        birthDate:
+          type: string
+        gender:
+          type: string
+        diseaseTags:
+          type: array
+          items:
+            type: string
+        memo:
+          type: string
+        createdAt:
+          type: string
+          pattern: '^\d{4}-\d{2}-\d{2}$'
+          description: 등록일 (YYYY-MM-DD, 예 2025-05-18)
+    PatientDetail:
+      type: object
+      required: [patient, appointments, messageLogs, recommendedContents]
+      properties:
+        patient:
+          $ref: "#/components/schemas/Patient"
+        appointments:
+          type: array
+          items:
+            $ref: "#/components/schemas/Appointment"
+        messageLogs:
+          type: array
+          items:
+            $ref: "#/components/schemas/MessageLog"
+        recommendedContents:
+          type: array
+          items:
+            $ref: "#/components/schemas/HealthContent"
+
+    Appointment:
+      type: object
+      required: [id, patientId, patientName, appointmentDatetime, treatmentType, doctorName, status, memo, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        patientId:
+          type: integer
+        patientName:
+          type: string
+        appointmentDatetime:
+          type: string
+          description: ISO 일시 문자열
+        treatmentType:
+          type: string
+        doctorName:
+          type: string
+        status:
+          type: string
+          description: "예약확정 / 변경 / 취소 / 완료 / 노쇼"
+        memo:
+          type: string
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+    AppointmentInput:
+      type: object
+      required: [patientId, appointmentDatetime, treatmentType, doctorName, status]
+      properties:
+        patientId:
+          type: integer
+        appointmentDatetime:
+          type: string
+        treatmentType:
+          type: string
+        doctorName:
+          type: string
+        status:
+          type: string
+        memo:
+          type: string
+    AppointmentUpdate:
+      type: object
+      properties:
+        patientId:
+          type: integer
+        appointmentDatetime:
+          type: string
+        treatmentType:
+          type: string
+        doctorName:
+          type: string
+        status:
+          type: string
+        memo:
+          type: string
+    CalendarDay:
+      type: object
+      required: [date, total, confirmedCount, changedCount, cancelledCount, completedCount, noshowCount]
+      properties:
+        date:
+          type: string
+          description: YYYY-MM-DD
+        total:
+          type: integer
+        confirmedCount:
+          type: integer
+        changedCount:
+          type: integer
+        cancelledCount:
+          type: integer
+        completedCount:
+          type: integer
+        noshowCount:
+          type: integer
+
+    MessageTemplate:
+      type: object
+      required: [id, templateName, messageType, channel, content, isActive, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        templateName:
+          type: string
+        messageType:
+          type: string
+        channel:
+          type: string
+          description: "카카오 알림톡 / SMS / 푸시알림"
+        content:
+          type: string
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+    MessageTemplateInput:
+      type: object
+      required: [templateName, messageType, channel, content]
+      properties:
+        templateName:
+          type: string
+          minLength: 1
+        messageType:
+          type: string
+        channel:
+          type: string
+        content:
+          type: string
+          minLength: 1
+        isActive:
+          type: boolean
+    MessageTemplateUpdate:
+      type: object
+      properties:
+        templateName:
+          type: string
+        messageType:
+          type: string
+        channel:
+          type: string
+        content:
+          type: string
+        isActive:
+          type: boolean
+    TemplatePreviewInput:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: string
+        patientId:
+          type: integer
+        appointmentId:
+          type: integer
+    TemplatePreviewResult:
+      type: object
+      required: [preview]
+      properties:
+        preview:
+          type: string
+
+    HealthContent:
+      type: object
+      required: [id, title, category, contentType, body, diseaseTags, isActive, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        category:
+          type: string
+        contentType:
+          type: string
+        body:
+          type: string
+        diseaseTags:
+          type: array
+          items:
+            type: string
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+    HealthContentInput:
+      type: object
+      required: [title, category, contentType, body, diseaseTags]
+      properties:
+        title:
+          type: string
+          minLength: 1
+        category:
+          type: string
+        contentType:
+          type: string
+        body:
+          type: string
+          minLength: 1
+        diseaseTags:
+          type: array
+          items:
+            type: string
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          description: 등록일 (ISO 문자열 또는 YYYY-MM-DD). 미지정 시 현재 시각으로 등록됩니다.
+    HealthContentUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+        category:
+          type: string
+        contentType:
+          type: string
+        body:
+          type: string
+        diseaseTags:
+          type: array
+          items:
+            type: string
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          description: 등록일 (ISO 문자열 또는 YYYY-MM-DD).
+
+    MessageLog:
+      type: object
+      required: [id, patientId, patientName, messageType, channel, content, status, isRead, sentAt, createdAt]
+      properties:
+        id:
+          type: integer
+        patientId:
+          type: integer
+        patientName:
+          type: string
+        appointmentId:
+          type: ["integer", "null"]
+        messageType:
+          type: string
+        channel:
+          type: string
+        content:
+          type: string
+        status:
+          type: string
+          description: "대기 / 성공 / 실패"
+        isRead:
+          type: boolean
+        sentAt:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    MessageLogInput:
+      type: object
+      required: [patientId, messageType, channel, content, status]
+      properties:
+        patientId:
+          type: integer
+        appointmentId:
+          type: ["integer", "null"]
+        messageType:
+          type: string
+          minLength: 1
+        channel:
+          type: string
+          minLength: 1
+        content:
+          type: string
+          minLength: 1
+        status:
+          type: string
+          description: "대기 / 성공 / 실패"
+        isRead:
+          type: boolean
+        sentAt:
+          type: ["string", "null"]
+    MessageLogUpdate:
+      type: object
+      properties:
+        patientId:
+          type: integer
+        appointmentId:
+          type: ["integer", "null"]
+        messageType:
+          type: string
+        channel:
+          type: string
+        content:
+          type: string
+        status:
+          type: string
+        isRead:
+          type: boolean
+        sentAt:
+          type: ["string", "null"]
+
+    SchedulerResult:
+      type: object
+      required: [created, message]
+      properties:
+        created:
+          type: integer
+          description: 생성/처리된 로그 수
+        message:
+          type: string
+
+    Settings:
+      type: object
+      required: [id, hospitalName, hospitalPhone, hospitalAddress, openingHours, kakaoApiKey, smsApiKey, pushEnabled, updatedAt]
+      properties:
+        id:
+          type: integer
+        hospitalName:
+          type: string
+        hospitalPhone:
+          type: string
+        hospitalAddress:
+          type: string
+        openingHours:
+          type: string
+        kakaoApiKey:
+          type: string
+          description: 마스킹된 값
+        smsApiKey:
+          type: string
+          description: 마스킹된 값
+        pushEnabled:
+          type: boolean
+        updatedAt:
+          type: string
+    SettingsUpdate:
+      type: object
+      properties:
+        hospitalName:
+          type: string
+        hospitalPhone:
+          type: string
+        hospitalAddress:
+          type: string
+        openingHours:
+          type: string
+        kakaoApiKey:
+          type: string
+        smsApiKey:
+          type: string
+        pushEnabled:
+          type: boolean
+
+    DashboardSummary:
+      type: object
+      required:
+        - todayCount
+        - tomorrowCount
+        - thisWeekCount
+        - pendingNotificationCount
+        - successRate
+        - noShowCount
+        - recentLogs
+        - todayPatients
+        - tomorrowPatients
+        - unsentNotifications
+      properties:
+        todayCount:
+          type: integer
+        tomorrowCount:
+          type: integer
+        thisWeekCount:
+          type: integer
+        pendingNotificationCount:
+          type: integer
+        successRate:
+          type: number
+          description: 0-100 백분율
+        noShowCount:
+          type: integer
+        recentLogs:
+          type: array
+          items:
+            $ref: "#/components/schemas/MessageLog"
+        todayPatients:
+          type: array
+          items:
+            $ref: "#/components/schemas/Appointment"
+        tomorrowPatients:
+          type: array
+          items:
+            $ref: "#/components/schemas/Appointment"
+        unsentNotifications:
+          type: array
+          items:
+            $ref: "#/components/schemas/MessageLog"
+
+    MobileHome:
+      type: object
+      required: [patient, nextAppointment, todayMessage, recentContents]
+      properties:
+        patient:
+          $ref: "#/components/schemas/Patient"
+        nextAppointment:
+          oneOf:
+            - $ref: "#/components/schemas/Appointment"
+            - type: "null"
+        todayMessage:
+          type: ["string", "null"]
+        recentContents:
+          type: array
+          items:
+            $ref: "#/components/schemas/HealthContent"
